@@ -366,10 +366,31 @@ const card: React.CSSProperties = {
 };
 
 export default function HomePage() {
+  const [leaguesData, setLeaguesData] = useState<Record<string, League>>(LEAGUES);
+  const [upcomingFilter, setUpcomingFilter] = useState<string>("all");
+  useEffect(() => {
+    fetch("/api/standings")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && d.standings) {
+          setLeaguesData((prev) => {
+            const next = { ...prev };
+            for (const [slug, rows] of Object.entries(d.standings)) {
+              if (next[slug] && Array.isArray(rows) && rows.length > 0) {
+                next[slug] = { ...next[slug], teams: rows as Team[] };
+              }
+            }
+            return next;
+          });
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const [liveFixtures, setLiveFixtures] = useState<typeof UPCOMING | null>(null);
   useEffect(() => {
     const matchTeam = (slug: string, raw: string) => {
-      const teams = LEAGUES[slug]?.teams ?? [];
+      const teams = leaguesData[slug]?.teams ?? [];
       const rl = raw.toLowerCase();
       return (
         teams.find((t) => t.name.toLowerCase() === rl)?.name ??
@@ -416,7 +437,7 @@ export default function HomePage() {
     setSimLg(lgKey);
     setSimHome(home);
     setSimAway(away);
-    setHomeAdv(LEAGUES[lgKey].homeAdv);
+    setHomeAdv(leaguesData[lgKey].homeAdv);
     setHForm(1);
     setAForm(1);
     setTab("simulator");
@@ -472,14 +493,14 @@ export default function HomePage() {
           <div>
             <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 14 }}>
               <button style={pillBtn(filterLg === "all")} onClick={() => setFilterLg("all")}>Semua Liga</button>
-              {Object.entries(LEAGUES).map(([k, v]) => (
+              {Object.entries(leaguesData).map(([k, v]) => (
                 <button key={k} style={pillBtn(filterLg === k)} onClick={() => setFilterLg(k)}>{v.flag} {v.short}</button>
               ))}
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 14 }}>
               {FEATURED.filter((f) => filterLg === "all" || f.league === filterLg).map((f) => {
                 const p = predict(f.league, f.home, f.away);
-                const lg = LEAGUES[f.league];
+                const lg = leaguesData[f.league];
                 const top = p.topScores[0];
                 return (
                   <div key={f.home + f.away} style={{ ...card, cursor: "pointer" }} onClick={() => openSim(f.league, f.home, f.away)}>
@@ -528,8 +549,26 @@ export default function HomePage() {
               <div style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>Jadwal Pertandingan Selanjutnya (WIB / UTC+7)</div>
               <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>Klik pertandingan mana pun untuk membuka Simulator Skor Poisson.</div>
             </div>
-            {(liveFixtures ?? UPCOMING).map((m) => {
-              const lg = LEAGUES[m.league];
+            <div className="flex gap-2 overflow-x-auto pb-2 mb-2 no-scrollbar">
+          {[
+            { id: "all", label: "Semua" },
+            ...Object.entries(leaguesData).map(([id, lg]) => ({ id, label: lg.short })),
+          ].map((opt) => (
+            <button
+              key={opt.id}
+              onClick={() => setUpcomingFilter(opt.id)}
+              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+                upcomingFilter === opt.id
+                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"
+                  : "bg-slate-900/70 text-slate-300 border-slate-700/70"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        {(liveFixtures ?? UPCOMING).filter((u) => upcomingFilter === "all" || u.league === upcomingFilter).map((m) => {
+              const lg = leaguesData[m.league];
               const p = predict(m.league, m.home, m.away);
               const top = p.topScores[0];
               return (
@@ -564,25 +603,25 @@ export default function HomePage() {
                 onChange={(e) => {
                   const k = e.target.value;
                   setSimLg(k);
-                  setSimHome(LEAGUES[k].teams[0].name);
-                  setSimAway(LEAGUES[k].teams[1].name);
-                  setHomeAdv(LEAGUES[k].homeAdv);
+                  setSimHome(leaguesData[k].teams[0].name);
+                  setSimAway(leaguesData[k].teams[1].name);
+                  setHomeAdv(leaguesData[k].homeAdv);
                 }}
                 style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#0f172a", color: "#fff", border: "1px solid #334155" }}
               >
-                {Object.entries(LEAGUES).map(([k, v]) => (
+                {Object.entries(leaguesData).map(([k, v]) => (
                   <option key={k} value={k}>{v.flag} {v.name}</option>
                 ))}
               </select>
 
               <label style={{ fontSize: 11, color: "#34d399", fontWeight: 700 }}>Tim Kandang</label>
               <select value={simHome} onChange={(e) => setSimHome(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#0f172a", color: "#fff", border: "1px solid #334155" }}>
-                {LEAGUES[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
+                {leaguesData[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
               </select>
 
               <label style={{ fontSize: 11, color: "#818cf8", fontWeight: 700 }}>Tim Tandang</label>
               <select value={simAway} onChange={(e) => setSimAway(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 14px", borderRadius: 10, background: "#0f172a", color: "#fff", border: "1px solid #334155" }}>
-                {LEAGUES[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
+                {leaguesData[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
               </select>
 
               <div style={{ fontSize: 12, marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
@@ -602,7 +641,7 @@ export default function HomePage() {
             </div>
 
             <div style={card}>
-              <div style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>{LEAGUES[simLg].flag} {LEAGUES[simLg].name}</div>
+              <div style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>{leaguesData[simLg].flag} {leaguesData[simLg].name}</div>
               <h2 style={{ margin: "2px 0 8px", fontSize: 20, color: "#fff" }}>{simHome} vs {simAway}</h2>
               <div style={{ fontSize: 13, color: "#cbd5e1", marginBottom: 14 }}>
                 xG: <strong style={{ color: "#34d399" }}>{simPred.lh.toFixed(2)}</strong> — <strong style={{ color: "#818cf8" }}>{simPred.la.toFixed(2)}</strong>
@@ -652,7 +691,7 @@ export default function HomePage() {
         {tab === "klasemen" && (
           <div>
             <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 14 }}>
-              {Object.entries(LEAGUES).map(([k, v]) => (
+              {Object.entries(leaguesData).map(([k, v]) => (
                 <button key={k} style={pillBtn(stLg === k)} onClick={() => setStLg(k)}>{v.flag} {v.short}</button>
               ))}
             </div>
@@ -670,8 +709,8 @@ export default function HomePage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {LEAGUES[stLg].teams.map((t) => {
-                    const r = ratingOf(t, LEAGUES[stLg].avg);
+                  {leaguesData[stLg].teams.map((t) => {
+                    const r = ratingOf(t, leaguesData[stLg].avg);
                     return (
                       <tr key={t.name} style={{ borderBottom: "1px solid rgba(30,41,59,0.7)" }}>
                         <td style={{ padding: "10px 6px", color: "#94a3b8", fontWeight: 700 }}>{t.pos}</td>
