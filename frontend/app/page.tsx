@@ -4,6 +4,7 @@ import TeamBadge from "./TeamBadge";
 import { useEffect } from "react";
 
 import React, { useMemo, useState } from "react";
+import LiveApiFootballCard from "./LiveApiFootballCard";
 
 type Team = { name: string; pos: number; mp: number; gd: number; pts: number; gf?: number; ga?: number; xgf?: number };
 type League = { name: string; short: string; flag: string; avg: number; homeAdv: number; teams: Team[] };
@@ -740,7 +741,8 @@ export default function HomePage() {
             </div>
           </div>
         )}
-            <ExtrasPanel />
+            <LiveApiFootballCard />
+      <ExtrasPanel />
     </main>
     </div>
   );
