@@ -475,9 +475,9 @@ export default function HomePage() {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
             <div>
               <div style={{ fontSize: 19, fontWeight: 800, color: "#fff" }}>
-                ⚽ PitchPulse <span style={{ fontSize: 11, fontWeight: 700, color: "#10b981", background: "rgba(16,185,129,0.14)", padding: "2px 8px", borderRadius: 999, marginLeft: 6 }}>2026/27</span>
+                PitchPulse <span style={{ fontSize: 11, fontWeight: 700, color: "#10b981", background: "rgba(16,185,129,0.14)", padding: "2px 8px", borderRadius: 999, marginLeft: 6 }}>2026/27</span>
               </div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>Prediksi Sepakbola Poisson/Dixon-Coles • Eropa &amp; Liga 1</div>
+              <div style={{ fontSize: 11, color: "#94a3b8" }}>Eropa &amp; Liga 1</div>
             </div>
           </div>
           <nav style={{ display: "flex", gap: 4, overflowX: "auto" }}>
@@ -560,8 +560,8 @@ export default function HomePage() {
               onClick={() => setUpcomingFilter(opt.id)}
               className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
                 upcomingFilter === opt.id
-                  ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"
-                  : "bg-slate-900/70 text-slate-300 border-slate-700/70"
+                  ? "bg-zinc-100/10 text-white border-zinc-600"
+                  : "bg-[#111114] text-zinc-300 border-zinc-800"
               }`}
             >
               {opt.label}
