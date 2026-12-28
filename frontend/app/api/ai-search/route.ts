@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+    const model = process.env.GEMINI_MODEL || "gemini-helium";
 
     if (!apiKey) {
       return NextResponse.json(
@@ -50,7 +50,6 @@ ${question}
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
-            temperature: 0.4,
             maxOutputTokens: 1200,
           },
         }),
@@ -75,16 +74,30 @@ ${question}
     }
 
     const data = await response.json();
-    const answer = data?.candidates?.[0]?.content?.parts
+    const candidate = data?.candidates?.[0];
+    const answer = candidate?.content?.parts
       ?.map((part: { text?: string }) => part.text || "")
       .join("")
       .trim();
 
     if (!answer) {
-      return NextResponse.json(
-        { detail: "Gemini tidak menghasilkan jawaban." },
-        { status: 502 }
-      );
+      const blockReason = data?.promptFeedback?.blockReason;
+      const finishReason = candidate?.finishReason;
+
+      console.error("Gemini empty response:", {
+        blockReason,
+        finishReason,
+        modelVersion: data?.modelVersion,
+        candidateCount: data?.candidates?.length ?? 0,
+      });
+
+      const detail = blockReason
+        ? `Prompt diblokir oleh Gemini: ${blockReason}`
+        : finishReason
+          ? `Gemini menghentikan generasi: ${finishReason}`
+          : "Respons Gemini tidak memiliki teks jawaban.";
+
+      return NextResponse.json({ detail }, { status: 502 });
     }
 
     return NextResponse.json({ answer, model });
