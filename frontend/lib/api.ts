@@ -12,3 +12,22 @@ export async function getPrediction(league: string, home: string, away: string) 
   if (!res.ok) throw new Error("Gagal menghitung prediksi");
   return res.json();
 }
+
+export async function searchWithAI(question: string) {
+  const res = await fetch("/api/ai-search", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ question }),
+    cache: "no-store",
+  });
+
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data.detail || "DITTT AI gagal memproses pertanyaan");
+  }
+
+  return data;
+}

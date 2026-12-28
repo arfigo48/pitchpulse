@@ -5,6 +5,8 @@ import { useEffect } from "react";
 
 import React, { useMemo, useState } from "react";
 import LiveApiFootballCard from "./LiveApiFootballCard";
+import DataVisualization from "../components/DataVisualization";
+import { searchWithAI } from "../lib/api";
 
 type Team = { name: string; pos: number; mp: number; gd: number; pts: number; gf?: number; ga?: number; xgf?: number };
 type League = { name: string; short: string; flag: string; avg: number; homeAdv: number; teams: Team[] };
@@ -363,10 +365,11 @@ function predict(lgKey: string, homeName: string, awayName: string, homeAdvOverr
 }
 
 const card: React.CSSProperties = {
-  background: "linear-gradient(180deg, #111114 0%, #09090b 100%)",
-  border: "1px solid rgba(148,163,184,0.16)",
-  borderRadius: 16,
-  padding: 16,
+  background: "var(--surface, #171b17)",
+  border: "1px solid var(--line, #303830)",
+  borderRadius: 10,
+  padding: 18,
+  transition: "border-color 180ms ease, background 180ms ease",
 };
 
 export default function HomePage() {
@@ -424,7 +427,32 @@ export default function HomePage() {
       .catch(() => {});
   }, []);
 
-  const [tab, setTab] = useState<"prediksi" | "jadwal" | "simulator" | "klasemen">("prediksi");
+  const [tab, setTab] = useState<"prediksi" | "jadwal" | "simulator" | "klasemen" | "intel" | "team" | "visual" | "ai">("prediksi");
+
+  const [aiQuestion, setAiQuestion] = useState("");
+  const [aiAnswer, setAiAnswer] = useState("");
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
+
+  async function handleAISearch() {
+    if (aiQuestion.trim().length < 3 || aiLoading) return;
+
+    setAiLoading(true);
+    setAiError("");
+    setAiAnswer("");
+
+    try {
+      const result = await searchWithAI(aiQuestion.trim());
+      setAiAnswer(result.answer);
+    } catch (error) {
+      setAiError(
+        error instanceof Error ? error.message : "Terjadi kesalahan."
+      );
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
   const [filterLg, setFilterLg] = useState<string>("all");
   const [stLg, setStLg] = useState<string>("liga1");
   const [simLg, setSimLg] = useState<string>("liga1");
@@ -433,6 +461,35 @@ export default function HomePage() {
   const [homeAdv, setHomeAdv] = useState<number>(1.24);
   const [hForm, setHForm] = useState<number>(1.0);
   const [aForm, setAForm] = useState<number>(1.0);
+  const [teamProfile, setTeamProfile] = useState({
+    league: "liga1",
+    team: "Persija Jakarta",
+  });
+
+  const [intelMatch, setIntelMatch] = useState({
+    league: "liga1",
+    home: "Dewa United",
+    away: "Persija Jakarta",
+  });
+
+  const selectedProfileTeam =
+    leaguesData[teamProfile.league]?.teams.find(
+      (team) => team.name === teamProfile.team
+    );
+
+  const selectedProfileRating = selectedProfileTeam
+    ? ratingOf(selectedProfileTeam, leaguesData[teamProfile.league].avg)
+    : null;
+
+  const intelPred = useMemo(
+    () => predict(intelMatch.league, intelMatch.home, intelMatch.away),
+    [intelMatch]
+  );
+
+  function openIntel(lgKey: string, home: string, away: string) {
+    setIntelMatch({ league: lgKey, home, away });
+    setTab("intel");
+  }
 
   const simPred = useMemo(
     () => predict(simLg, simHome, simAway, homeAdv, hForm, aForm),
@@ -450,298 +507,777 @@ export default function HomePage() {
   }
 
   const pillBtn = (active: boolean): React.CSSProperties => ({
-    padding: "6px 12px",
-    borderRadius: 999,
+    padding: "7px 13px",
+    borderRadius: 7,
     fontSize: 12,
     fontWeight: active ? 700 : 500,
-    border: active ? "1px solid #22c55e" : "1px solid #27272a",
-    background: active ? "#22c55e" : "#111114",
-    color: active ? "#052e16" : "#cbd5e1",
+    border: active ? "1px solid var(--accent, #c6e66b)" : "1px solid var(--line, #303830)",
+    background: active ? "var(--surface-raised, #1d231d)" : "transparent",
+    color: active ? "var(--accent, #c6e66b)" : "var(--muted, #969e94)",
     cursor: "pointer",
     whiteSpace: "nowrap",
   });
 
   const navBtn = (active: boolean): React.CSSProperties => ({
-    padding: "10px 14px",
+    padding: "15px 19px",
     background: "transparent",
     border: "none",
-    borderBottom: active ? "2px solid #22c55e" : "2px solid transparent",
-    color: active ? "#22c55e" : "#94a3b8",
-    fontWeight: active ? 700 : 500,
-    fontSize: 13,
+    color: active ? "var(--text)" : "var(--muted)",
+    fontWeight: active ? 800 : 600,
+    fontSize: 12,
     cursor: "pointer",
     whiteSpace: "nowrap",
   });
 
   return (
-    <div style={{ minHeight: "100vh", background: "#0b0f19", color: "#e5e7eb", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <header style={{ position: "sticky", top: 0, zIndex: 20, background: "rgba(11,15,25,0.95)", borderBottom: "1px solid #27272a", backdropFilter: "blur(8px)" }}>
-        <div style={{ maxWidth: 1080, margin: "0 auto", padding: "12px 16px 0" }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
-            <div>
-              <div style={{ fontSize: 19, fontWeight: 800, color: "#fff" }}>
-                DITTT VISION <span style={{ fontSize: 11, fontWeight: 700, color: "#22c55e", background: "rgba(16,185,129,0.14)", padding: "2px 8px", borderRadius: 999, marginLeft: 6 }}>2026/27</span>
-              </div>
-              <div style={{ fontSize: 11, color: "#94a3b8" }}>Eropa &amp; Liga 1</div>
+    <div className="app-shell">
+      <header className="site-header">
+        <div className="header-inner">
+          <div className="brand-row">
+            <div className="brand-mark">DV<span>.</span></div>
+            <div className="brand-copy">
+              <div className="brand-title">DITTT VISION</div>
+              <div className="brand-subtitle">INDEPENDENT FOOTBALL ANALYSIS <span>·</span> 2026/27</div>
             </div>
           </div>
-          <nav style={{ display: "flex", gap: 4, overflowX: "auto" }}>
-            <button style={navBtn(tab === "prediksi")} onClick={() => setTab("prediksi")}>Prediksi Laga</button>
-            <button style={navBtn(tab === "jadwal")} onClick={() => setTab("jadwal")}>Jadwal Mendatang (WIB)</button>
-            <button style={navBtn(tab === "simulator")} onClick={() => setTab("simulator")}>Simulator Skor</button>
-            <button style={navBtn(tab === "klasemen")} onClick={() => setTab("klasemen")}>Klasemen &amp; Rating</button>
+          <nav className="main-nav" aria-label="Navigasi utama">
+            <button className={tab === "prediksi" ? "active" : ""} onClick={() => setTab("prediksi")}>Prediksi Laga <span>01</span></button>
+            <button className={tab === "jadwal" ? "active" : ""} onClick={() => setTab("jadwal")}>Jadwal <span>02</span></button>
+            <button className={tab === "simulator" ? "active" : ""} onClick={() => setTab("simulator")}>Simulator <span>03</span></button>
+            <button className={tab === "klasemen" ? "active" : ""} onClick={() => setTab("klasemen")}>Klasemen <span>04</span></button>
+            <button className={tab === "intel" ? "active" : ""} onClick={() => setTab("intel")}>Match Intelligence <span>05</span></button>
+            <button className={tab === "team" ? "active" : ""} onClick={() => setTab("team")}>Team Profile <span>06</span></button>
+            <button className={tab === "visual" ? "active" : ""} onClick={() => setTab("visual")}>Data Visualization <span>07</span></button>
+            <button className={tab === "ai" ? "active" : ""} onClick={() => setTab("ai")}>DITTT AI Search <span>08</span></button>
           </nav>
         </div>
       </header>
 
-      <main style={{ maxWidth: 1080, margin: "0 auto", padding: "20px 16px 48px" }}>
+      <main className="main-content">
+        <section className="editorial-hero">
+          <div className="hero-copy">
+            <div className="hero-eyebrow">DITTT VISION / FOOTBALL INTELLIGENCE</div>
+            <h1>Sepak bola,<br /><span>dibaca lewat data.</span></h1>
+            <p>Analisis pertandingan dan probabilitas hasil berdasarkan pemodelan statistik.</p>
+          </div>
+          <div className="hero-index">
+            <span>EDISI</span>
+            <strong>01<span>/</span>26</strong>
+            <span>DATA • MATCH • ANALYSIS</span>
+          </div>
+        </section>
+
         {tab === "prediksi" && (
-          <div>
-            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 14 }}>
-              <button style={pillBtn(filterLg === "all")} onClick={() => setFilterLg("all")}>Semua Liga</button>
+          <section className="predictions-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">MATCH CENTRE / 01</span>
+                <h2>Analisis pertandingan</h2>
+              </div>
+              <span className="section-count">{FEATURED.filter((f) => filterLg === "all" || f.league === filterLg).length} PERTANDINGAN</span>
+            </div>
+
+            <div className="league-filter">
+              <button className={filterLg === "all" ? "selected" : ""} onClick={() => setFilterLg("all")}>Semua liga</button>
               {Object.entries(leaguesData).map(([k, v]) => (
-                <button key={k} style={pillBtn(filterLg === k)} onClick={() => setFilterLg(k)}>{v.flag} {v.short}</button>
+                <button key={k} className={filterLg === k ? "selected" : ""} onClick={() => setFilterLg(k)}>{v.flag} {v.short}</button>
               ))}
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 14 }}>
-              {FEATURED.filter((f) => filterLg === "all" || f.league === filterLg).map((f) => {
+
+            <div className="prediction-list">
+              {FEATURED.filter((f) => filterLg === "all" || f.league === filterLg).map((f, index) => {
                 const p = predict(f.league, f.home, f.away);
                 const lg = leaguesData[f.league];
                 const top = p.topScores[0];
                 return (
-                  <div key={f.home + f.away} style={{ ...card, cursor: "pointer" }} onClick={() => openSim(f.league, f.home, f.away)}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, marginBottom: 10 }}>
-                      <span style={{ color: "#cbd5e1", fontWeight: 600 }}>{lg.flag} {lg.name}</span>
-                      <span style={{ color: "#6ee7b7", background: "#064e3b", padding: "2px 8px", borderRadius: 999, fontWeight: 700 }}>{f.tag}</span>
-                    </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12 }}>
-                      <div style={{ flex: 1 }}>
-                        <div style={{ fontWeight: 700, color: "#fff", fontSize: 14 }}>{f.home}</div>
-                        <div style={{ fontSize: 11, color: "#22c55e" }}>xG {p.lh.toFixed(2)}</div>
+                  <article
+                    key={f.home + f.away}
+                    className="prediction-row"
+                    onClick={() => openIntel(f.league, f.home, f.away)}
+                  >
+                    <div className="prediction-number">{String(index + 1).padStart(2, "0")}</div>
+
+                    <div className="prediction-match">
+                      <div className="prediction-league">{lg.flag} {lg.name} <span>/</span> {f.tag}</div>
+                      <div className="prediction-teams">
+                        <strong>{f.home}</strong>
+                        <span className="prediction-versus">VS</span>
+                        <strong>{f.away}</strong>
                       </div>
-                      <div style={{ background: "#111114", border: "1px solid #27272a", borderRadius: 10, padding: "4px 10px", textAlign: "center" }}>
-                        <div style={{ fontSize: 9, color: "#64748b" }}>TOP SKOR</div>
-                        <div style={{ fontWeight: 800, color: "#fff", fontSize: 14 }}>{top.h} - {top.a}</div>
-                      </div>
-                      <div style={{ flex: 1, textAlign: "right" }}>
-                        <div style={{ fontWeight: 700, color: "#fff", fontSize: 14 }}>{f.away}</div>
-                        <div style={{ fontSize: 11, color: "#818cf8" }}>xG {p.la.toFixed(2)}</div>
+                      <div className="prediction-xg">
+                        <span>xG {p.lh.toFixed(2)}</span>
+                        <span className="prediction-xg-divider">—</span>
+                        <span>xG {p.la.toFixed(2)}</span>
                       </div>
                     </div>
-                    <div style={{ height: 8, borderRadius: 999, overflow: "hidden", display: "flex", background: "#27272a", marginBottom: 6 }}>
-                      <div style={{ width: `${(p.pH * 100).toFixed(0)}%`, background: "#22c55e" }} />
-                      <div style={{ width: `${(p.pD * 100).toFixed(0)}%`, background: "#f59e0b" }} />
-                      <div style={{ width: `${(p.pA * 100).toFixed(0)}%`, background: "#6366f1" }} />
+
+                    <div className="prediction-score">
+                      <span>SKOR TERATAS</span>
+                      <strong>{top.h} – {top.a}</strong>
                     </div>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700 }}>
-                      <span style={{ color: "#34d399" }}>1: {(p.pH * 100).toFixed(0)}%</span>
-                      <span style={{ color: "#fbbf24" }}>X: {(p.pD * 100).toFixed(0)}%</span>
-                      <span style={{ color: "#818cf8" }}>2: {(p.pA * 100).toFixed(0)}%</span>
+
+                    <div className="prediction-probability">
+                      <div className="probability-label">PROBABILITAS HASIL</div>
+                      <div className="probability-values">
+                        <span>1 <strong>{(p.pH * 100).toFixed(0)}%</strong></span>
+                        <span>X <strong>{(p.pD * 100).toFixed(0)}%</strong></span>
+                        <span>2 <strong>{(p.pA * 100).toFixed(0)}%</strong></span>
+                      </div>
+                      <div className="probability-track">
+                        <span style={{ width: `${p.pH * 100}%` }} />
+                        <span style={{ width: `${p.pD * 100}%` }} />
+                        <span style={{ width: `${p.pA * 100}%` }} />
+                      </div>
+                      <div className="prediction-extra">
+                        O2.5 {(p.pO25 * 100).toFixed(0)}% <span>·</span> BTTS {(p.pBTTS * 100).toFixed(0)}%
+                      </div>
                     </div>
-                    <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #27272a", fontSize: 11, color: "#94a3b8", display: "flex", justifyContent: "space-between" }}>
-                      <span>O2.5: {(p.pO25 * 100).toFixed(0)}% • BTTS: {(p.pBTTS * 100).toFixed(0)}%</span>
-                      <span style={{ color: "#22c55e", fontWeight: 600 }}>Simulasi →</span>
-                    </div>
-                  </div>
+
+                    <div className="prediction-open">ANALISIS <span>↗</span></div>
+                  </article>
                 );
               })}
             </div>
-          </div>
+          </section>
         )}
 
         {tab === "jadwal" && (
-          <div style={{ display: "grid", gap: 12 }}>
-            <div style={{ ...card, background: "#111114" }}>
-              <div style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>Jadwal Pertandingan Selanjutnya (WIB / UTC+7)</div>
-              <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>Klik pertandingan mana pun untuk membuka Simulator Skor Poisson.</div>
+          <section className="fixtures-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">FIXTURES / 02</span>
+                <h2>Jadwal pertandingan</h2>
+                <p className="fixtures-description">Agenda pertandingan mendatang · Waktu Indonesia Barat (UTC+7)</p>
+              </div>
+              <span className="section-count">{(liveFixtures ?? UPCOMING).filter((u) => upcomingFilter === "all" || u.league === upcomingFilter).length} PERTANDINGAN</span>
             </div>
-            <div style={{ display: "flex", gap: 8, overflowX: "auto", flexWrap: "nowrap", padding: "2px 0 12px", marginBottom: 4, WebkitOverflowScrolling: "touch" }}>
-          {[
-            { id: "all", label: "Semua" },
-            ...Object.entries(leaguesData).map(([id, lg]) => ({ id, label: lg.short })),
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              onClick={() => setUpcomingFilter(opt.id)}
-              style={{
-                flexShrink: 0,
-                whiteSpace: "nowrap",
-                padding: "7px 14px",
-                borderRadius: 999,
-                fontSize: 12,
-                fontWeight: upcomingFilter === opt.id ? 600 : 500,
-                background: upcomingFilter === opt.id ? "#f4f4f5" : "#141417",
-                color: upcomingFilter === opt.id ? "#09090b" : "#a1a1aa",
-                border: upcomingFilter === opt.id ? "1px solid #f4f4f5" : "1px solid #27272a",
-                cursor: "pointer",
-              }}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
-        {(liveFixtures ?? UPCOMING).filter((u) => upcomingFilter === "all" || u.league === upcomingFilter).map((m) => {
-              const lg = leaguesData[m.league];
-              const p = predict(m.league, m.home, m.away);
-              const top = p.topScores[0];
-              return (
-                <div key={m.home + m.waktu} style={{ ...card, cursor: "pointer", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }} onClick={() => openSim(m.league, m.home, m.away)}>
-                  <div style={{ minWidth: 190 }}>
-                    <div style={{ fontSize: 11, color: "#22c55e", fontWeight: 700 }}>{m.waktu}</div>
-                    <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{lg.flag} {lg.name} • {m.week}</div>
-                  </div>
-                  <div style={{ flex: 1, minWidth: 200, fontWeight: 700, fontSize: 14, color: "#fff" }}>
-                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}><TeamBadge name={m.home} logo={(m as { homeLogo?: string }).homeLogo} size={18} />{m.home} <span style={{ color: "#64748b", fontWeight: 500 }}>vs</span> <TeamBadge name={m.away} logo={(m as { awayLogo?: string }).awayLogo} size={18} />{m.away}</span>
-                    <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 400, marginTop: 2 }}>
-                      1: {(p.pH * 100).toFixed(0)}% • X: {(p.pD * 100).toFixed(0)}% • 2: {(p.pA * 100).toFixed(0)}%
-                    </div>
-                  </div>
-                  <div style={{ background: "#111114", border: "1px solid #27272a", borderRadius: 10, padding: "6px 12px", textAlign: "center" }}>
-                    <div style={{ fontSize: 9, color: "#64748b" }}>PREDIKSI</div>
-                    <div style={{ fontWeight: 800, color: "#22c55e", fontSize: 14 }}>{top.h} - {top.a}</div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+
+            <div className="league-filter">
+              {[
+                { id: "all", label: "Semua liga" },
+                ...Object.entries(leaguesData).map(([id, lg]) => ({ id, label: lg.short })),
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  className={upcomingFilter === opt.id ? "selected" : ""}
+                  onClick={() => setUpcomingFilter(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="fixtures-table">
+              <div className="fixtures-table-head">
+                <span>WAKTU / KOMPETISI</span>
+                <span>PERTANDINGAN</span>
+                <span>PROBABILITAS 1X2</span>
+                <span>ESTIMASI SKOR</span>
+              </div>
+
+              {(liveFixtures ?? UPCOMING)
+                .filter((u) => upcomingFilter === "all" || u.league === upcomingFilter)
+                .map((m) => {
+                  const lg = leaguesData[m.league];
+                  const p = predict(m.league, m.home, m.away);
+                  const top = p.topScores[0];
+
+                  return (
+                    <article
+                      key={m.home + m.waktu}
+                      className="fixture-row"
+                      onClick={() => openIntel(m.league, m.home, m.away)}
+                    >
+                      <div className="fixture-time">
+                        <strong>{m.waktu}</strong>
+                        <span>{lg.flag} {lg.short} · {m.week}</span>
+                      </div>
+
+                      <div className="fixture-teams">
+                        <div><TeamBadge name={m.home} logo={(m as { homeLogo?: string }).homeLogo} size={20} /><strong>{m.home}</strong></div>
+                        <div><TeamBadge name={m.away} logo={(m as { awayLogo?: string }).awayLogo} size={20} /><strong>{m.away}</strong></div>
+                      </div>
+
+                      <div className="fixture-probability">
+                        <div><span>1</span><strong>{(p.pH * 100).toFixed(0)}%</strong></div>
+                        <div><span>X</span><strong>{(p.pD * 100).toFixed(0)}%</strong></div>
+                        <div><span>2</span><strong>{(p.pA * 100).toFixed(0)}%</strong></div>
+                      </div>
+
+                      <div className="fixture-score">
+                        <strong>{top.h} – {top.a}</strong>
+                        <span>BUKA ANALISIS ↗</span>
+                      </div>
+                    </article>
+                  );
+                })}
+            </div>
+          </section>
         )}
 
         {tab === "simulator" && (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
-            <div style={card}>
-              <h2 style={{ margin: "0 0 12px", fontSize: 16, color: "#fff" }}>Parameter Simulasi</h2>
-              <label style={{ fontSize: 11, color: "#94a3b8" }}>Liga</label>
-              <select
-                value={simLg}
-                onChange={(e) => {
-                  const k = e.target.value;
-                  setSimLg(k);
-                  setSimHome(leaguesData[k].teams[0].name);
-                  setSimAway(leaguesData[k].teams[1].name);
-                  setHomeAdv(leaguesData[k].homeAdv);
-                }}
-                style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#111114", color: "#fff", border: "1px solid #27272a" }}
-              >
-                {Object.entries(leaguesData).map(([k, v]) => (
-                  <option key={k} value={k}>{v.flag} {v.name}</option>
-                ))}
-              </select>
-
-              <label style={{ fontSize: 11, color: "#34d399", fontWeight: 700 }}>Tim Kandang</label>
-              <select value={simHome} onChange={(e) => setSimHome(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#111114", color: "#fff", border: "1px solid #27272a" }}>
-                {leaguesData[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
-              </select>
-
-              <label style={{ fontSize: 11, color: "#818cf8", fontWeight: 700 }}>Tim Tandang</label>
-              <select value={simAway} onChange={(e) => setSimAway(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 14px", borderRadius: 10, background: "#111114", color: "#fff", border: "1px solid #27272a" }}>
-                {leaguesData[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
-              </select>
-
-              <div style={{ fontSize: 12, marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
-                <span>Keuntungan Kandang</span><strong style={{ color: "#22c55e" }}>{homeAdv.toFixed(2)}x</strong>
-              </div>
-              <input type="range" min={1} max={1.45} step={0.01} value={homeAdv} onChange={(e) => setHomeAdv(parseFloat(e.target.value))} style={{ width: "100%", marginBottom: 12, accentColor: "#22c55e" }} />
-
-              <div style={{ fontSize: 12, marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
-                <span>Form Kandang</span><strong style={{ color: "#22c55e" }}>{hForm.toFixed(2)}x</strong>
-              </div>
-              <input type="range" min={0.75} max={1.25} step={0.01} value={hForm} onChange={(e) => setHForm(parseFloat(e.target.value))} style={{ width: "100%", marginBottom: 12, accentColor: "#22c55e" }} />
-
-              <div style={{ fontSize: 12, marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
-                <span>Form Tandang</span><strong style={{ color: "#818cf8" }}>{aForm.toFixed(2)}x</strong>
-              </div>
-              <input type="range" min={0.75} max={1.25} step={0.01} value={aForm} onChange={(e) => setAForm(parseFloat(e.target.value))} style={{ width: "100%", accentColor: "#6366f1" }} />
-            </div>
-
-            <div style={card}>
-              <div style={{ fontSize: 11, color: "#22c55e", fontWeight: 700 }}>{leaguesData[simLg].flag} {leaguesData[simLg].name}</div>
-              <h2 style={{ margin: "2px 0 8px", fontSize: 20, color: "#fff" }}>{simHome} vs {simAway}</h2>
-              <div style={{ fontSize: 13, color: "#cbd5e1", marginBottom: 14 }}>
-                xG: <strong style={{ color: "#34d399" }}>{simPred.lh.toFixed(2)}</strong> — <strong style={{ color: "#818cf8" }}>{simPred.la.toFixed(2)}</strong>
-                {" • "}O2.5: <strong>{(simPred.pO25 * 100).toFixed(1)}%</strong>
-                {" • "}BTTS: <strong>{(simPred.pBTTS * 100).toFixed(1)}%</strong>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 16 }}>
-                <div style={{ background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: 12, padding: 10, textAlign: "center" }}>
-                  <div style={{ fontSize: 11, color: "#6ee7b7" }}>Kandang (1)</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#22c55e" }}>{(simPred.pH * 100).toFixed(1)}%</div>
-                </div>
-                <div style={{ background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 12, padding: 10, textAlign: "center" }}>
-                  <div style={{ fontSize: 11, color: "#fcd34d" }}>Seri (X)</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#f59e0b" }}>{(simPred.pD * 100).toFixed(1)}%</div>
-                </div>
-                <div style={{ background: "rgba(99,102,241,0.12)", border: "1px solid rgba(99,102,241,0.3)", borderRadius: 12, padding: 10, textAlign: "center" }}>
-                  <div style={{ fontSize: 11, color: "#a5b4fc" }}>Tandang (2)</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#6366f1" }}>{(simPred.pA * 100).toFixed(1)}%</div>
-                </div>
-              </div>
-
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#cbd5e1", marginBottom: 8 }}>Heatmap Probabilitas Skor (0–4 Gol)</div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", gap: 4, fontSize: 11, textAlign: "center" }}>
-                <div style={{ color: "#64748b", padding: 4 }}>H\A</div>
-                {[0, 1, 2, 3, 4].map((a) => <div key={a} style={{ color: "#a5b4fc", fontWeight: 700, padding: 4 }}>{a}</div>)}
-                {[0, 1, 2, 3, 4].map((h) => (
-                  <React.Fragment key={h}>
-                    <div style={{ color: "#6ee7b7", fontWeight: 700, padding: 4 }}>{h}</div>
-                    {[0, 1, 2, 3, 4].map((a) => {
-                      const p = simPred.matrix[h][a];
-                      const alpha = Math.min(0.92, Math.max(0.08, p / simPred.maxP));
-                      const bg = h > a ? `rgba(16,185,129,${alpha})` : h === a ? `rgba(245,158,11,${alpha})` : `rgba(99,102,241,${alpha})`;
-                      return (
-                        <div key={a} style={{ background: bg, color: alpha > 0.5 ? "#052e16" : "#e5e7eb", fontWeight: alpha > 0.5 ? 800 : 500, padding: "8px 2px", borderRadius: 6 }}>
-                          {(p * 100).toFixed(1)}%
-                        </div>
-                      );
-                    })}
-                  </React.Fragment>
-                ))}
+          <section className="analysis-workspace">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">MODEL LAB / 03</span>
+                <h2>Simulator pertandingan</h2>
+                <p className="fixtures-description">Atur parameter dan amati perubahan probabilitas hasil.</p>
               </div>
             </div>
-          </div>
+
+            <div className="simulator-layout">
+              <section className="simulator-panel configuration-panel">
+                <div className="panel-heading">
+                  <span>01 / CONFIGURATION</span>
+                  <h3>Parameter pertandingan</h3>
+                </div>
+
+                <label className="control-label">Kompetisi</label>
+                <select
+                  value={simLg}
+                  onChange={(e) => {
+                    const k = e.target.value;
+                    setSimLg(k);
+                    setSimHome(leaguesData[k].teams[0].name);
+                    setSimAway(leaguesData[k].teams[1].name);
+                    setHomeAdv(leaguesData[k].homeAdv);
+                  }}
+                >
+                  {Object.entries(leaguesData).map(([k, v]) => (
+                    <option key={k} value={k}>{v.flag} {v.name}</option>
+                  ))}
+                </select>
+
+                <div className="team-selection">
+                  <div>
+                    <label className="control-label">Tim kandang</label>
+                    <select value={simHome} onChange={(e) => setSimHome(e.target.value)}>
+                      {leaguesData[simLg].teams.map((t) => (
+                        <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="control-label">Tim tandang</label>
+                    <select value={simAway} onChange={(e) => setSimAway(e.target.value)}>
+                      {leaguesData[simLg].teams.map((t) => (
+                        <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="parameter-divider" />
+                <div className="panel-heading">
+                  <span>02 / MODEL INPUT</span>
+                  <h3>Penyesuaian model</h3>
+                </div>
+
+                <div className="range-control">
+                  <div><label>Keuntungan kandang</label><strong>{homeAdv.toFixed(2)}x</strong></div>
+                  <input type="range" min={1} max={1.45} step={0.01} value={homeAdv} onChange={(e) => setHomeAdv(parseFloat(e.target.value))} />
+                  <small>Pengaruh faktor bermain di kandang.</small>
+                </div>
+
+                <div className="range-control">
+                  <div><label>Form tim kandang</label><strong>{hForm.toFixed(2)}x</strong></div>
+                  <input type="range" min={0.75} max={1.25} step={0.01} value={hForm} onChange={(e) => setHForm(parseFloat(e.target.value))} />
+                  <small>Penyesuaian performa tim kandang.</small>
+                </div>
+
+                <div className="range-control">
+                  <div><label>Form tim tandang</label><strong>{aForm.toFixed(2)}x</strong></div>
+                  <input type="range" min={0.75} max={1.25} step={0.01} value={aForm} onChange={(e) => setAForm(parseFloat(e.target.value))} />
+                  <small>Penyesuaian performa tim tandang.</small>
+                </div>
+              </section>
+
+              <section className="simulator-panel simulator-result analysis-panel">
+                <div className="panel-heading">
+                  <span>03 / MODEL OUTPUT</span>
+                  <h3>Hasil analisis</h3>
+                </div>
+
+                <div className="analysis-match">
+                  <span>{leaguesData[simLg].flag} {leaguesData[simLg].name}</span>
+                  <div className="analysis-team-names">
+                    <strong>{simHome}</strong>
+                    <span>VS</span>
+                    <strong>{simAway}</strong>
+                  </div>
+                  <div className="analysis-xg">
+                    EXPECTED GOALS
+                    <strong>{simPred.lh.toFixed(2)} <span>—</span> {simPred.la.toFixed(2)}</strong>
+                  </div>
+                </div>
+
+                <div className="analysis-metrics">
+                  <div><span>OVER 2.5</span><strong>{(simPred.pO25 * 100).toFixed(1)}%</strong></div>
+                  <div><span>BOTH TEAMS TO SCORE</span><strong>{(simPred.pBTTS * 100).toFixed(1)}%</strong></div>
+                </div>
+
+                <div className="outcome-section">
+                  <div className="panel-subheading">PROBABILITAS HASIL</div>
+                  <div className="outcome-row">
+                    <div><span>1 / KANDANG</span><strong>{(simPred.pH * 100).toFixed(1)}%</strong></div>
+                    <div><span>X / SERI</span><strong>{(simPred.pD * 100).toFixed(1)}%</strong></div>
+                    <div><span>2 / TANDANG</span><strong>{(simPred.pA * 100).toFixed(1)}%</strong></div>
+                  </div>
+                  <div className="outcome-track">
+                    <span style={{ width: `${simPred.pH * 100}%` }} />
+                    <span style={{ width: `${simPred.pD * 100}%` }} />
+                    <span style={{ width: `${simPred.pA * 100}%` }} />
+                  </div>
+                </div>
+
+                <div className="heatmap-section">
+                  <div className="panel-subheading">DISTRIBUSI PROBABILITAS SKOR</div>
+                  <p>Estimasi probabilitas untuk kombinasi skor 0–4 gol.</p>
+                  <div className="heatmap-grid">
+                    <div className="heatmap-axis">H/A</div>
+                    {[0, 1, 2, 3, 4].map((a) => <div key={a} className="heatmap-axis">{a}</div>)}
+                    {[0, 1, 2, 3, 4].map((h) => (
+                      <React.Fragment key={h}>
+                        <div className="heatmap-axis">{h}</div>
+                        {[0, 1, 2, 3, 4].map((a) => {
+                          const p = simPred.matrix[h][a];
+                          const alpha = Math.min(0.92, Math.max(0.08, p / simPred.maxP));
+                          const bg = h > a
+                            ? `rgba(231,107,75,${alpha})`
+                            : h === a
+                              ? `rgba(183,165,138,${alpha})`
+                              : `rgba(119,126,145,${alpha})`;
+                          return (
+                            <div key={a} className="heatmap-cell" style={{ background: bg, color: alpha > 0.5 ? "#171714" : "var(--text)", fontWeight: alpha > 0.5 ? 800 : 500 }}>
+                              {(p * 100).toFixed(1)}%
+                            </div>
+                          );
+                        })}
+                      </React.Fragment>
+                    ))}
+                  </div>
+                  <div className="heatmap-legend">
+                    <span><i className="legend-home" /> Kandang unggul</span>
+                    <span><i className="legend-draw" /> Seri</span>
+                    <span><i className="legend-away" /> Tandang unggul</span>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </section>
         )}
 
         {tab === "klasemen" && (
-          <div>
-            <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 14 }}>
+          <section className="standings-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">LEAGUE TABLE / 04</span>
+                <h2>Klasemen & Rating</h2>
+                <p className="fixtures-description">
+                  Posisi klub dan indikator performa berdasarkan data kompetisi.
+                </p>
+              </div>
+              <span className="section-count">
+                {leaguesData[stLg].teams.length} KLUB
+              </span>
+            </div>
+
+            <div className="standings-filters league-filter">
               {Object.entries(leaguesData).map(([k, v]) => (
-                <button key={k} style={pillBtn(stLg === k)} onClick={() => setStLg(k)}>{v.flag} {v.short}</button>
+                <button
+                  key={k}
+                  className={stLg === k ? "selected" : ""}
+                  onClick={() => setStLg(k)}
+                >
+                  {v.flag} {v.short}
+                </button>
               ))}
             </div>
-            <div style={{ ...card, overflowX: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+
+            <div className="standings-intro">
+              <span>{leaguesData[stLg].flag} {leaguesData[stLg].name}</span>
+              <span>PERFORMA TIM / STATISTIK</span>
+            </div>
+
+            <div className="standings-panel">
+              <table className="standings-table">
                 <thead>
-                  <tr style={{ color: "#94a3b8", textAlign: "left", borderBottom: "1px solid #27272a", fontSize: 11 }}>
-                    <th style={{ padding: "8px 6px" }}>#</th>
-                    <th style={{ padding: "8px 6px" }}>Klub</th>
-                    <th style={{ padding: "8px 6px", textAlign: "center" }}>Main</th>
-                    <th style={{ padding: "8px 6px", textAlign: "center" }}>SG</th>
-                    <th style={{ padding: "8px 6px", textAlign: "center" }}>Poin</th>
-                    <th style={{ padding: "8px 6px", textAlign: "center" }}>Att</th>
-                    <th style={{ padding: "8px 6px", textAlign: "center" }}>Def</th>
+                  <tr>
+                    <th className="standing-rank">POS</th>
+                    <th className="standing-club">KLUB</th>
+                    <th>MAIN</th>
+                    <th>SG</th>
+                    <th>POIN</th>
+                    <th>ATT</th>
+                    <th>DEF</th>
                   </tr>
                 </thead>
                 <tbody>
                   {leaguesData[stLg].teams.map((t) => {
                     const r = ratingOf(t, leaguesData[stLg].avg);
                     return (
-                      <tr key={t.name} style={{ borderBottom: "1px solid rgba(30,41,59,0.7)" }}>
-                        <td style={{ padding: "10px 6px", color: "#94a3b8", fontWeight: 700 }}>{t.pos}</td>
-                        <td style={{ padding: "10px 6px", color: "#fff", fontWeight: 600 }}>{t.name}</td>
-                        <td style={{ padding: "10px 6px", textAlign: "center" }}>{t.mp}</td>
-                        <td style={{ padding: "10px 6px", textAlign: "center", color: t.gd >= 0 ? "#34d399" : "#fb7185" }}>{t.gd > 0 ? `+${t.gd}` : t.gd}</td>
-                        <td style={{ padding: "10px 6px", textAlign: "center", fontWeight: 800, color: "#fff" }}>{t.pts}</td>
-                        <td style={{ padding: "10px 6px", textAlign: "center", color: r.att >= 1.2 ? "#34d399" : "#cbd5e1" }}>{r.att.toFixed(2)}</td>
-                        <td style={{ padding: "10px 6px", textAlign: "center", color: r.def <= 0.85 ? "#34d399" : "#cbd5e1" }}>{r.def.toFixed(2)}</td>
+                      <tr key={t.name}>
+                        <td className="standing-rank">{String(t.pos).padStart(2, "0")}</td>
+                        <td className="standing-club">{t.name}</td>
+                        <td>{t.mp}</td>
+                        <td className={t.gd >= 0 ? "standing-positive" : "standing-negative"}>
+                          {t.gd > 0 ? `+${t.gd}` : t.gd}
+                        </td>
+                        <td className="standing-points">{t.pts}</td>
+                        <td className="standing-rating">{r.att.toFixed(2)}</td>
+                        <td className="standing-rating">{r.def.toFixed(2)}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
             </div>
-          </div>
+
+            <div className="standings-note">
+              <span>ATT</span> Rating serangan
+              <span>DEF</span> Rating pertahanan
+              <span>SG</span> Selisih gol
+            </div>
+          </section>
         )}
-            <LiveApiFootballCard />
+
+        {tab === "intel" && (
+          <section className="intel-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">MATCH INTELLIGENCE / 05</span>
+                <h2>Analisis pertandingan</h2>
+                <p className="fixtures-description">
+                  Pembacaan probabilitas berdasarkan model statistik DITTT VISION.
+                </p>
+              </div>
+              <span className="section-count">MODEL ESTIMATE</span>
+            </div>
+
+            <div className="intel-match-header">
+              <span>{leaguesData[intelMatch.league].flag} {leaguesData[intelMatch.league].name}</span>
+              <div className="intel-teams">
+                <strong>{intelMatch.home}</strong>
+                <span>VS</span>
+                <strong>{intelMatch.away}</strong>
+              </div>
+              <span>ESTIMASI MODEL · BUKAN KEPASTIAN</span>
+            </div>
+
+            <div className="intel-xg-grid">
+              <div className="intel-xg-item">
+                <span>EXPECTED GOALS / HOME</span>
+                <strong>{intelPred.lh.toFixed(2)}</strong>
+                <small>{intelMatch.home}</small>
+              </div>
+              <div className="intel-xg-item">
+                <span>EXPECTED GOALS / AWAY</span>
+                <strong>{intelPred.la.toFixed(2)}</strong>
+                <small>{intelMatch.away}</small>
+              </div>
+            </div>
+
+            <div className="intel-block">
+              <div className="intel-block-heading">
+                <span>01 / OUTCOME PROBABILITY</span>
+                <h3>Probabilitas hasil</h3>
+              </div>
+              <div className="intel-outcomes">
+                <div><span>1 · HOME WIN</span><strong>{(intelPred.pH * 100).toFixed(1)}%</strong></div>
+                <div><span>X · DRAW</span><strong>{(intelPred.pD * 100).toFixed(1)}%</strong></div>
+                <div><span>2 · AWAY WIN</span><strong>{(intelPred.pA * 100).toFixed(1)}%</strong></div>
+              </div>
+              <div className="intel-probability-track">
+                <span style={{ width: `${intelPred.pH * 100}%` }} />
+                <span style={{ width: `${intelPred.pD * 100}%` }} />
+                <span style={{ width: `${intelPred.pA * 100}%` }} />
+              </div>
+            </div>
+
+            <div className="intel-secondary-grid">
+              <div className="intel-stat">
+                <span>OVER 2.5 GOALS</span>
+                <strong>{(intelPred.pO25 * 100).toFixed(1)}%</strong>
+                <small>Probabilitas total gol minimal 3</small>
+              </div>
+              <div className="intel-stat">
+                <span>BOTH TEAMS TO SCORE</span>
+                <strong>{(intelPred.pBTTS * 100).toFixed(1)}%</strong>
+                <small>Probabilitas kedua tim mencetak gol</small>
+              </div>
+            </div>
+
+            <div className="intel-block">
+              <div className="intel-block-heading">
+                <span>02 / MOST LIKELY SCORES</span>
+                <h3>Lima prediksi skor teratas</h3>
+              </div>
+              <div className="intel-score-list">
+                {intelPred.topScores.map((score, index) => (
+                  <div className="intel-score-row" key={`${score.h}-${score.a}`}>
+                    <span>{String(index + 1).padStart(2, "0")}</span>
+                    <strong>{score.h} – {score.a}</strong>
+                    <span>{(score.p * 100).toFixed(2)}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="intel-block">
+              <div className="intel-block-heading">
+                <span>03 / SCORE DISTRIBUTION</span>
+                <h3>Peta probabilitas skor</h3>
+                <p className="fixtures-description">
+                  Persentase peluang untuk setiap kombinasi skor 0 sampai 4.
+                </p>
+              </div>
+              <div className="intel-matrix-wrap">
+                <div className="intel-matrix-label">HOME ↓ / AWAY →</div>
+                <div className="intel-matrix">
+                  <div className="intel-matrix-cell intel-matrix-axis">H/A</div>
+                  {[0, 1, 2, 3, 4].map((n) => (
+                    <div className="intel-matrix-cell intel-matrix-axis" key={`a${n}`}>{n}</div>
+                  ))}
+                  {[0, 1, 2, 3, 4].map((h) => (
+                    <React.Fragment key={`h${h}`}>
+                      <div className="intel-matrix-cell intel-matrix-axis">{h}</div>
+                      {[0, 1, 2, 3, 4].map((a) => {
+                        const value = intelPred.matrix[h][a];
+                        return (
+                          <div
+                            className="intel-matrix-cell"
+                            key={`${h}-${a}`}
+                            style={{ background: `rgba(231, 107, 75, ${Math.min(0.85, value / intelPred.maxP) * 0.75})` }}
+                            title={`${h}-${a}: ${(value * 100).toFixed(2)}%`}
+                          >
+                            {(value * 100).toFixed(1)}
+                          </div>
+                        );
+                      })}
+                    </React.Fragment>
+                  ))}
+                </div>
+                <p className="intel-matrix-note">Nilai dalam persen (%). Warna lebih kuat menunjukkan probabilitas relatif lebih tinggi.</p>
+              </div>
+            </div>
+
+            <div className="intel-disclaimer">
+              <strong>CATATAN MODEL</strong>
+              <p>
+                Hasil ini merupakan estimasi matematis dari parameter dan data tim yang tersedia.
+                Bukan hasil pertandingan, jaminan kemenangan, atau kepastian skor.
+              </p>
+            </div>
+          </section>
+        )}
+
+        {tab === "team" && (
+          <section className="team-profile-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">CLUB INTELLIGENCE / 06</span>
+                <h2>Team Profile</h2>
+                <p className="fixtures-description">
+                  Profil klub berdasarkan data kompetisi dan model rating DITTT VISION.
+                </p>
+              </div>
+              <span className="section-count">CLUB DATA</span>
+            </div>
+
+            <div className="team-profile-selectors">
+              <label>
+                <span>PILIH LIGA</span>
+                <select
+                  value={teamProfile.league}
+                  onChange={(e) => {
+                    const league = e.target.value;
+                    setTeamProfile({
+                      league,
+                      team: leaguesData[league].teams[0]?.name ?? "",
+                    });
+                  }}
+                >
+                  {Object.entries(leaguesData).map(([key, league]) => (
+                    <option key={key} value={key}>{league.name}</option>
+                  ))}
+                </select>
+              </label>
+
+              <label>
+                <span>PILIH KLUB</span>
+                <select
+                  value={teamProfile.team}
+                  onChange={(e) => setTeamProfile((prev) => ({
+                    ...prev,
+                    team: e.target.value,
+                  }))}
+                >
+                  {leaguesData[teamProfile.league].teams.map((team) => (
+                    <option key={team.name} value={team.name}>{team.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            {selectedProfileTeam && selectedProfileRating && (
+              <>
+                <div className="team-profile-identity">
+                  <span>{leaguesData[teamProfile.league].flag} {leaguesData[teamProfile.league].name}</span>
+                  <h3>{selectedProfileTeam.name}</h3>
+                  <p>POSISI {String(selectedProfileTeam.pos).padStart(2, "0")} · DATA KOMPETISI</p>
+                </div>
+
+                <div className="team-profile-stats">
+                  <div>
+                    <span>PERTANDINGAN</span>
+                    <strong>{selectedProfileTeam.mp}</strong>
+                  </div>
+                  <div>
+                    <span>POIN</span>
+                    <strong>{selectedProfileTeam.pts}</strong>
+                  </div>
+                  <div>
+                    <span>SELISIH GOL</span>
+                    <strong>{selectedProfileTeam.gd > 0 ? `+${selectedProfileTeam.gd}` : selectedProfileTeam.gd}</strong>
+                  </div>
+                  <div>
+                    <span>POSISI LIGA</span>
+                    <strong>{selectedProfileTeam.pos}</strong>
+                  </div>
+                </div>
+
+                <div className="team-profile-ratings">
+                  <div className="intel-block-heading">
+                    <span>TEAM RATINGS / MODEL</span>
+                    <h3>Indikator kekuatan tim</h3>
+                  </div>
+                  <div className="team-rating-row">
+                    <div>
+                      <span>ATTACK RATING</span>
+                      <strong>{selectedProfileRating.att.toFixed(2)}</strong>
+                    </div>
+                    <div className="team-rating-track">
+                      <span style={{ width: `${Math.min(100, selectedProfileRating.att / 2 * 100)}%` }} />
+                    </div>
+                  </div>
+                  <div className="team-rating-row">
+                    <div>
+                      <span>DEFENCE RATING</span>
+                      <strong>{selectedProfileRating.def.toFixed(2)}</strong>
+                    </div>
+                    <div className="team-rating-track">
+                      <span style={{ width: `${Math.min(100, selectedProfileRating.def / 2 * 100)}%` }} />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="team-profile-note">
+                  <strong>METODOLOGI</strong>
+                  <p>
+                    Rating serangan dan pertahanan dihitung menggunakan data gol per pertandingan
+                    jika tersedia, atau estimasi xG dan selisih gol dari dataset. Nilai ini merupakan
+                    indikator model, bukan rating resmi kompetisi.
+                  </p>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {tab === "visual" && (
+          <DataVisualization
+            teams={(leaguesData[teamProfile.league]?.teams ?? [])
+              .slice(0, 5)
+              .map((team) => {
+                const rating = ratingOf(
+                  team,
+                  leaguesData[teamProfile.league].avg
+                );
+
+                return {
+                  name: team.name,
+                  attack: rating.att,
+                  defence: rating.def,
+                };
+              })}
+            match={{
+              home: intelMatch.home,
+              away: intelMatch.away,
+              pH: intelPred.pH * 100,
+              pD: intelPred.pD * 100,
+              pA: intelPred.pA * 100,
+            }}
+          />
+        )}
+
+        {tab === "ai" && (
+          <section className="ai-search-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-kicker">DITTT VISION / 08</span>
+                <h2>DITTT AI Search</h2>
+                <p className="ai-description">
+                  Eksplorasi sepak bola melalui analisis berbasis AI.
+                </p>
+              </div>
+              <span className="section-count">POWERED BY GEMINI</span>
+            </div>
+
+            <form
+              className="ai-search-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                void handleAISearch();
+              }}
+            >
+              <label htmlFor="ai-question">APA YANG INGIN KAMU ANALISIS?</label>
+              <textarea
+                id="ai-question"
+                value={aiQuestion}
+                onChange={(event) => setAiQuestion(event.target.value)}
+                placeholder="Contoh: Analisis kekuatan dan kelemahan permainan Persija Jakarta..."
+                maxLength={1000}
+                rows={4}
+              />
+              <div className="ai-search-footer">
+                <span>{aiQuestion.length}/1000 karakter</span>
+                <button
+                  type="submit"
+                  disabled={aiLoading || aiQuestion.trim().length < 3}
+                >
+                  {aiLoading ? "MENGANALISIS..." : "ANALISIS SEKARANG →"}
+                </button>
+              </div>
+            </form>
+
+            {aiLoading && (
+              <div className="ai-result">
+                <span className="section-kicker">PROCESSING</span>
+                <p>DITTT AI sedang menyusun analisis...</p>
+              </div>
+            )}
+
+            {aiError && (
+              <div className="ai-result ai-error">
+                <span className="section-kicker">ERROR</span>
+                <p>{aiError}</p>
+              </div>
+            )}
+
+            {aiAnswer && (
+              <article className="ai-result">
+                <span className="section-kicker">HASIL ANALISIS / GEMINI</span>
+                <div className="ai-answer">{aiAnswer}</div>
+                <p className="ai-disclaimer">
+                  Analisis AI dapat mengandung kekeliruan. Verifikasi fakta dan
+                  statistik melalui sumber resmi.
+                </p>
+              </article>
+            )}
+          </section>
+        )}
+
+        <LiveApiFootballCard />
       <ExtrasPanel />
     </main>
     </div>
