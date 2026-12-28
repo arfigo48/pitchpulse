@@ -1,4 +1,5 @@
 "use client";
+import ExtrasPanel from "./ExtrasPanel";
 import TeamBadge from "./TeamBadge";
 import { useEffect } from "react";
 
@@ -739,7 +740,8 @@ export default function HomePage() {
             </div>
           </div>
         )}
-      </main>
+            <ExtrasPanel />
+    </main>
     </div>
   );
 }

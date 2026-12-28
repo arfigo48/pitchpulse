@@ -1,7 +1,9 @@
 import "./globals.css";
 import type { Metadata } from "next";
 
+// PWA manifest added
 export const metadata: Metadata = {
+  manifest: "/manifest.json",
   title: "DITTT VISION — Prediksi Pertandingan Sepakbola",
   description: "Full-stack prediksi sepakbola Eropa & Liga 1 Indonesia berbasis Poisson.",
 };
