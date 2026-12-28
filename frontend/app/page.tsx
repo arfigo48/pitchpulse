@@ -550,7 +550,7 @@ export default function HomePage() {
               <div style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>Jadwal Pertandingan Selanjutnya (WIB / UTC+7)</div>
               <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>Klik pertandingan mana pun untuk membuka Simulator Skor Poisson.</div>
             </div>
-            <div className="dv-filter-bar">
+            <div style={{ display: "flex", gap: 8, overflowX: "auto", flexWrap: "nowrap", padding: "2px 0 12px", marginBottom: 4, WebkitOverflowScrolling: "touch" }}>
           {[
             { id: "all", label: "Semua" },
             ...Object.entries(leaguesData).map(([id, lg]) => ({ id, label: lg.short })),
@@ -558,7 +558,18 @@ export default function HomePage() {
             <button
               key={opt.id}
               onClick={() => setUpcomingFilter(opt.id)}
-              className={upcomingFilter === opt.id ? "dv-chip active" : "dv-chip"}
+              style={{
+                flexShrink: 0,
+                whiteSpace: "nowrap",
+                padding: "7px 14px",
+                borderRadius: 999,
+                fontSize: 12,
+                fontWeight: upcomingFilter === opt.id ? 600 : 500,
+                background: upcomingFilter === opt.id ? "#f4f4f5" : "#141417",
+                color: upcomingFilter === opt.id ? "#09090b" : "#a1a1aa",
+                border: upcomingFilter === opt.id ? "1px solid #f4f4f5" : "1px solid #27272a",
+                cursor: "pointer",
+              }}
             >
               {opt.label}
             </button>
