@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-export const revalidate = 3600; // cache 1 jam agar aman dari limit 10 req/menit
+export const revalidate = 3600;
 
 const CODES: Record<string, string> = {
   PL: "epl",
@@ -33,16 +33,15 @@ function fmtWIB(utcIso: string): string {
 export async function GET() {
   const key = process.env.FOOTBALL_DATA_API_KEY;
   if (!key) {
-    return NextResponse.json(
-      { ok: false, reason: "FOOTBALL_DATA_API_KEY belum dipasang di Vercel", fixtures: [] },
-      { status: 200 }
-    );
+    return NextResponse.json({ ok: false, fixtures: [] }, { status: 200 });
   }
 
   const fixtures: Array<{
     league: string;
     home: string;
     away: string;
+    homeLogo?: string;
+    awayLogo?: string;
     waktu: string;
     week: string;
     utcDate: string;
@@ -52,27 +51,25 @@ export async function GET() {
     try {
       const res = await fetch(
         `https://api.football-data.org/v4/competitions/${code}/matches?status=SCHEDULED`,
-        {
-          headers: { "X-Auth-Token": key },
-          next: { revalidate: 3600 },
-        }
+        { headers: { "X-Auth-Token": key }, next: { revalidate: 3600 } }
       );
       if (!res.ok) continue;
       const data = await res.json();
-      const matches = (data.matches ?? []).slice(0, 20);
-      for (const m of matches) {
+      for (const m of (data.matches ?? []).slice(0, 20)) {
         if (!m?.homeTeam?.name || !m?.awayTeam?.name || !m?.utcDate) continue;
         fixtures.push({
           league: slug,
           home: m.homeTeam.shortName || m.homeTeam.name,
           away: m.awayTeam.shortName || m.awayTeam.name,
+          homeLogo: m.homeTeam.crest || undefined,
+          awayLogo: m.awayTeam.crest || undefined,
           waktu: fmtWIB(m.utcDate),
           week: m.matchday ? `Pekan ${m.matchday}` : "Jadwal Live",
           utcDate: m.utcDate,
         });
       }
     } catch {
-      // Lanjut ke liga berikutnya jika 1 request gagal
+      // skip jika 1 liga gagal
     }
   }
 

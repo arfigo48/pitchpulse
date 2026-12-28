@@ -1,4 +1,5 @@
 "use client";
+import TeamBadge from "./TeamBadge";
 import { useEffect } from "react";
 
 import React, { useMemo, useState } from "react";
@@ -403,10 +404,12 @@ export default function HomePage() {
       .then((r) => r.json())
       .then((d) => {
         if (d?.ok && Array.isArray(d.fixtures) && d.fixtures.length > 0) {
-          const euro = d.fixtures.map((f: { league: string; home: string; away: string; waktu: string; week: string }) => ({
+          const euro = d.fixtures.map((f: { league: string; home: string; away: string; homeLogo?: string; awayLogo?: string; waktu: string; week: string }) => ({
             league: f.league,
             home: matchTeam(f.league, f.home),
             away: matchTeam(f.league, f.away),
+            homeLogo: f.homeLogo,
+            awayLogo: f.awayLogo,
             waktu: f.waktu,
             week: f.week,
           }));
@@ -586,7 +589,7 @@ export default function HomePage() {
                     <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{lg.flag} {lg.name} • {m.week}</div>
                   </div>
                   <div style={{ flex: 1, minWidth: 200, fontWeight: 700, fontSize: 14, color: "#fff" }}>
-                    {m.home} <span style={{ color: "#64748b", fontWeight: 500 }}>vs</span> {m.away}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}><TeamBadge name={m.home} logo={(m as { homeLogo?: string }).homeLogo} size={18} />{m.home} <span style={{ color: "#64748b", fontWeight: 500 }}>vs</span> <TeamBadge name={m.away} logo={(m as { awayLogo?: string }).awayLogo} size={18} />{m.away}</span>
                     <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 400, marginTop: 2 }}>
                       1: {(p.pH * 100).toFixed(0)}% • X: {(p.pD * 100).toFixed(0)}% • 2: {(p.pA * 100).toFixed(0)}%
                     </div>
