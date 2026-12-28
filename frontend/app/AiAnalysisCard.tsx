@@ -20,22 +20,37 @@ export default function AiAnalysisCard() {
     setError(null);
     setResult(null);
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
     try {
       const res = await fetch("/api/ai-analysis", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({ home, away, league }),
       });
-      const json = await res.json();
+      const raw = await res.text();
+      let json: { error?: string; analysis?: string; model?: string } = {};
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        setError(`Server mengembalikan respons tak terduga (HTTP ${res.status}).`);
+        return;
+      }
       if (!res.ok || json.error) {
-        setError(json.error ?? "Gagal membuat analisis.");
+        setError(json.error ?? `Gagal membuat analisis (HTTP ${res.status}).`);
       } else {
-        setResult(json.analysis);
+        setResult(json.analysis ?? "");
         setModelUsed(json.model ?? null);
       }
-    } catch {
-      setError("Koneksi gagal. Coba lagi.");
+    } catch (err) {
+      if (err instanceof Error && err.name === "AbortError") {
+        setError("Waktu habis (>20 detik). Server Gemini sedang lambat atau belum selesai redeploy.");
+      } else {
+        setError("Koneksi gagal. Coba lagi.");
+      }
     } finally {
+      clearTimeout(timer);
       setLoading(false);
     }
   }

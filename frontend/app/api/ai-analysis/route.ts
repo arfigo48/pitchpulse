@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
-const MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+export const maxDuration = 30;
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 export async function POST(req: Request) {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -36,12 +37,12 @@ export async function POST(req: Request) {
     `${home} (Kandang) vs ${away} (Tandang) — Liga: ${league}.`,
     note ? `Konteks tambahan: ${note}` : "",
     `Format ringkas (maksimal 5 poin pendek, tanpa basa-basi):`,
-    `- Gambaran gaya main & keunggulan kandang`,
+    `- Gaya main & keunggulan kandang`,
     `- Kunci kemenangan kedua tim`,
     `- Prediksi skor paling masuk akal`,
     `- Peluang gol (Over/Under 2.5 atau BTTS)`,
     `- Faktor risiko / variabel tak terduga`,
-    `Jangan mengarang statistik spesifik atau cedera terbaru jika tidak yakin; sampaikan secara analitis.`,
+    `Jangan mengarang statistik atau cedera terbaru jika tidak yakin.`,
   ]
     .filter(Boolean)
     .join("\n");
@@ -49,6 +50,8 @@ export async function POST(req: Request) {
   let lastError = "Gagal menghubungi Gemini API.";
 
   for (const model of MODELS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
@@ -58,8 +61,13 @@ export async function POST(req: Request) {
             "Content-Type": "application/json",
             "x-goog-api-key": apiKey,
           },
+          signal: controller.signal,
           body: JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: {
+              maxOutputTokens: 450,
+              temperature: 0.6,
+            },
           }),
         }
       );
@@ -82,7 +90,13 @@ export async function POST(req: Request) {
       }
       lastError = `Respons kosong dari ${model}.`;
     } catch (err) {
-      lastError = err instanceof Error ? err.message : "Koneksi gagal.";
+      if (err instanceof Error && err.name === "AbortError") {
+        lastError = `Timeout (>12 detik) pada model ${model}.`;
+      } else {
+        lastError = err instanceof Error ? err.message : "Koneksi gagal.";
+      }
+    } finally {
+      clearTimeout(timer);
     }
   }
 
