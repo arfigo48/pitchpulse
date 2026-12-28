@@ -360,7 +360,7 @@ function predict(lgKey: string, homeName: string, awayName: string, homeAdvOverr
 }
 
 const card: React.CSSProperties = {
-  background: "linear-gradient(180deg, #111827 0%, #0d1321 100%)",
+  background: "linear-gradient(180deg, #111114 0%, #09090b 100%)",
   border: "1px solid rgba(148,163,184,0.16)",
   borderRadius: 16,
   padding: 16,
@@ -449,8 +449,8 @@ export default function HomePage() {
     borderRadius: 999,
     fontSize: 12,
     fontWeight: active ? 700 : 500,
-    border: active ? "1px solid #10b981" : "1px solid #334155",
-    background: active ? "#10b981" : "#0f172a",
+    border: active ? "1px solid #22c55e" : "1px solid #27272a",
+    background: active ? "#22c55e" : "#111114",
     color: active ? "#052e16" : "#cbd5e1",
     cursor: "pointer",
     whiteSpace: "nowrap",
@@ -460,8 +460,8 @@ export default function HomePage() {
     padding: "10px 14px",
     background: "transparent",
     border: "none",
-    borderBottom: active ? "2px solid #10b981" : "2px solid transparent",
-    color: active ? "#10b981" : "#94a3b8",
+    borderBottom: active ? "2px solid #22c55e" : "2px solid transparent",
+    color: active ? "#22c55e" : "#94a3b8",
     fontWeight: active ? 700 : 500,
     fontSize: 13,
     cursor: "pointer",
@@ -470,12 +470,12 @@ export default function HomePage() {
 
   return (
     <div style={{ minHeight: "100vh", background: "#0b0f19", color: "#e5e7eb", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <header style={{ position: "sticky", top: 0, zIndex: 20, background: "rgba(11,15,25,0.95)", borderBottom: "1px solid #1e293b", backdropFilter: "blur(8px)" }}>
+      <header style={{ position: "sticky", top: 0, zIndex: 20, background: "rgba(11,15,25,0.95)", borderBottom: "1px solid #27272a", backdropFilter: "blur(8px)" }}>
         <div style={{ maxWidth: 1080, margin: "0 auto", padding: "12px 16px 0" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 8 }}>
             <div>
               <div style={{ fontSize: 19, fontWeight: 800, color: "#fff" }}>
-                PitchPulse <span style={{ fontSize: 11, fontWeight: 700, color: "#10b981", background: "rgba(16,185,129,0.14)", padding: "2px 8px", borderRadius: 999, marginLeft: 6 }}>2026/27</span>
+                DITTT VISION <span style={{ fontSize: 11, fontWeight: 700, color: "#22c55e", background: "rgba(16,185,129,0.14)", padding: "2px 8px", borderRadius: 999, marginLeft: 6 }}>2026/27</span>
               </div>
               <div style={{ fontSize: 11, color: "#94a3b8" }}>Eropa &amp; Liga 1</div>
             </div>
@@ -512,9 +512,9 @@ export default function HomePage() {
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 12 }}>
                       <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 700, color: "#fff", fontSize: 14 }}>{f.home}</div>
-                        <div style={{ fontSize: 11, color: "#10b981" }}>xG {p.lh.toFixed(2)}</div>
+                        <div style={{ fontSize: 11, color: "#22c55e" }}>xG {p.lh.toFixed(2)}</div>
                       </div>
-                      <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: "4px 10px", textAlign: "center" }}>
+                      <div style={{ background: "#111114", border: "1px solid #27272a", borderRadius: 10, padding: "4px 10px", textAlign: "center" }}>
                         <div style={{ fontSize: 9, color: "#64748b" }}>TOP SKOR</div>
                         <div style={{ fontWeight: 800, color: "#fff", fontSize: 14 }}>{top.h} - {top.a}</div>
                       </div>
@@ -523,8 +523,8 @@ export default function HomePage() {
                         <div style={{ fontSize: 11, color: "#818cf8" }}>xG {p.la.toFixed(2)}</div>
                       </div>
                     </div>
-                    <div style={{ height: 8, borderRadius: 999, overflow: "hidden", display: "flex", background: "#1e293b", marginBottom: 6 }}>
-                      <div style={{ width: `${(p.pH * 100).toFixed(0)}%`, background: "#10b981" }} />
+                    <div style={{ height: 8, borderRadius: 999, overflow: "hidden", display: "flex", background: "#27272a", marginBottom: 6 }}>
+                      <div style={{ width: `${(p.pH * 100).toFixed(0)}%`, background: "#22c55e" }} />
                       <div style={{ width: `${(p.pD * 100).toFixed(0)}%`, background: "#f59e0b" }} />
                       <div style={{ width: `${(p.pA * 100).toFixed(0)}%`, background: "#6366f1" }} />
                     </div>
@@ -533,9 +533,9 @@ export default function HomePage() {
                       <span style={{ color: "#fbbf24" }}>X: {(p.pD * 100).toFixed(0)}%</span>
                       <span style={{ color: "#818cf8" }}>2: {(p.pA * 100).toFixed(0)}%</span>
                     </div>
-                    <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #1e293b", fontSize: 11, color: "#94a3b8", display: "flex", justifyContent: "space-between" }}>
+                    <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid #27272a", fontSize: 11, color: "#94a3b8", display: "flex", justifyContent: "space-between" }}>
                       <span>O2.5: {(p.pO25 * 100).toFixed(0)}% • BTTS: {(p.pBTTS * 100).toFixed(0)}%</span>
-                      <span style={{ color: "#10b981", fontWeight: 600 }}>Simulasi →</span>
+                      <span style={{ color: "#22c55e", fontWeight: 600 }}>Simulasi →</span>
                     </div>
                   </div>
                 );
@@ -546,11 +546,11 @@ export default function HomePage() {
 
         {tab === "jadwal" && (
           <div style={{ display: "grid", gap: 12 }}>
-            <div style={{ ...card, background: "#0f172a" }}>
+            <div style={{ ...card, background: "#111114" }}>
               <div style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>Jadwal Pertandingan Selanjutnya (WIB / UTC+7)</div>
               <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>Klik pertandingan mana pun untuk membuka Simulator Skor Poisson.</div>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-2 mb-2 no-scrollbar">
+            <div className="dv-filter-bar">
           {[
             { id: "all", label: "Semua" },
             ...Object.entries(leaguesData).map(([id, lg]) => ({ id, label: lg.short })),
@@ -558,11 +558,7 @@ export default function HomePage() {
             <button
               key={opt.id}
               onClick={() => setUpcomingFilter(opt.id)}
-              className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
-                upcomingFilter === opt.id
-                  ? "bg-zinc-100/10 text-white border-zinc-600"
-                  : "bg-[#111114] text-zinc-300 border-zinc-800"
-              }`}
+              className={upcomingFilter === opt.id ? "dv-chip active" : "dv-chip"}
             >
               {opt.label}
             </button>
@@ -575,7 +571,7 @@ export default function HomePage() {
               return (
                 <div key={m.home + m.waktu} style={{ ...card, cursor: "pointer", display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }} onClick={() => openSim(m.league, m.home, m.away)}>
                   <div style={{ minWidth: 190 }}>
-                    <div style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>{m.waktu}</div>
+                    <div style={{ fontSize: 11, color: "#22c55e", fontWeight: 700 }}>{m.waktu}</div>
                     <div style={{ fontSize: 11, color: "#94a3b8", marginTop: 2 }}>{lg.flag} {lg.name} • {m.week}</div>
                   </div>
                   <div style={{ flex: 1, minWidth: 200, fontWeight: 700, fontSize: 14, color: "#fff" }}>
@@ -584,9 +580,9 @@ export default function HomePage() {
                       1: {(p.pH * 100).toFixed(0)}% • X: {(p.pD * 100).toFixed(0)}% • 2: {(p.pA * 100).toFixed(0)}%
                     </div>
                   </div>
-                  <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 10, padding: "6px 12px", textAlign: "center" }}>
+                  <div style={{ background: "#111114", border: "1px solid #27272a", borderRadius: 10, padding: "6px 12px", textAlign: "center" }}>
                     <div style={{ fontSize: 9, color: "#64748b" }}>PREDIKSI</div>
-                    <div style={{ fontWeight: 800, color: "#10b981", fontSize: 14 }}>{top.h} - {top.a}</div>
+                    <div style={{ fontWeight: 800, color: "#22c55e", fontSize: 14 }}>{top.h} - {top.a}</div>
                   </div>
                 </div>
               );
@@ -608,7 +604,7 @@ export default function HomePage() {
                   setSimAway(leaguesData[k].teams[1].name);
                   setHomeAdv(leaguesData[k].homeAdv);
                 }}
-                style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#0f172a", color: "#fff", border: "1px solid #334155" }}
+                style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#111114", color: "#fff", border: "1px solid #27272a" }}
               >
                 {Object.entries(leaguesData).map(([k, v]) => (
                   <option key={k} value={k}>{v.flag} {v.name}</option>
@@ -616,24 +612,24 @@ export default function HomePage() {
               </select>
 
               <label style={{ fontSize: 11, color: "#34d399", fontWeight: 700 }}>Tim Kandang</label>
-              <select value={simHome} onChange={(e) => setSimHome(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#0f172a", color: "#fff", border: "1px solid #334155" }}>
+              <select value={simHome} onChange={(e) => setSimHome(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 12px", borderRadius: 10, background: "#111114", color: "#fff", border: "1px solid #27272a" }}>
                 {leaguesData[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
               </select>
 
               <label style={{ fontSize: 11, color: "#818cf8", fontWeight: 700 }}>Tim Tandang</label>
-              <select value={simAway} onChange={(e) => setSimAway(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 14px", borderRadius: 10, background: "#0f172a", color: "#fff", border: "1px solid #334155" }}>
+              <select value={simAway} onChange={(e) => setSimAway(e.target.value)} style={{ width: "100%", padding: 10, margin: "4px 0 14px", borderRadius: 10, background: "#111114", color: "#fff", border: "1px solid #27272a" }}>
                 {leaguesData[simLg].teams.map((t) => <option key={t.name} value={t.name}>{t.pos}. {t.name}</option>)}
               </select>
 
               <div style={{ fontSize: 12, marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
-                <span>Keuntungan Kandang</span><strong style={{ color: "#10b981" }}>{homeAdv.toFixed(2)}x</strong>
+                <span>Keuntungan Kandang</span><strong style={{ color: "#22c55e" }}>{homeAdv.toFixed(2)}x</strong>
               </div>
-              <input type="range" min={1} max={1.45} step={0.01} value={homeAdv} onChange={(e) => setHomeAdv(parseFloat(e.target.value))} style={{ width: "100%", marginBottom: 12, accentColor: "#10b981" }} />
+              <input type="range" min={1} max={1.45} step={0.01} value={homeAdv} onChange={(e) => setHomeAdv(parseFloat(e.target.value))} style={{ width: "100%", marginBottom: 12, accentColor: "#22c55e" }} />
 
               <div style={{ fontSize: 12, marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
-                <span>Form Kandang</span><strong style={{ color: "#10b981" }}>{hForm.toFixed(2)}x</strong>
+                <span>Form Kandang</span><strong style={{ color: "#22c55e" }}>{hForm.toFixed(2)}x</strong>
               </div>
-              <input type="range" min={0.75} max={1.25} step={0.01} value={hForm} onChange={(e) => setHForm(parseFloat(e.target.value))} style={{ width: "100%", marginBottom: 12, accentColor: "#10b981" }} />
+              <input type="range" min={0.75} max={1.25} step={0.01} value={hForm} onChange={(e) => setHForm(parseFloat(e.target.value))} style={{ width: "100%", marginBottom: 12, accentColor: "#22c55e" }} />
 
               <div style={{ fontSize: 12, marginBottom: 4, display: "flex", justifyContent: "space-between" }}>
                 <span>Form Tandang</span><strong style={{ color: "#818cf8" }}>{aForm.toFixed(2)}x</strong>
@@ -642,7 +638,7 @@ export default function HomePage() {
             </div>
 
             <div style={card}>
-              <div style={{ fontSize: 11, color: "#10b981", fontWeight: 700 }}>{leaguesData[simLg].flag} {leaguesData[simLg].name}</div>
+              <div style={{ fontSize: 11, color: "#22c55e", fontWeight: 700 }}>{leaguesData[simLg].flag} {leaguesData[simLg].name}</div>
               <h2 style={{ margin: "2px 0 8px", fontSize: 20, color: "#fff" }}>{simHome} vs {simAway}</h2>
               <div style={{ fontSize: 13, color: "#cbd5e1", marginBottom: 14 }}>
                 xG: <strong style={{ color: "#34d399" }}>{simPred.lh.toFixed(2)}</strong> — <strong style={{ color: "#818cf8" }}>{simPred.la.toFixed(2)}</strong>
@@ -653,7 +649,7 @@ export default function HomePage() {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, marginBottom: 16 }}>
                 <div style={{ background: "rgba(16,185,129,0.12)", border: "1px solid rgba(16,185,129,0.3)", borderRadius: 12, padding: 10, textAlign: "center" }}>
                   <div style={{ fontSize: 11, color: "#6ee7b7" }}>Kandang (1)</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: "#10b981" }}>{(simPred.pH * 100).toFixed(1)}%</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: "#22c55e" }}>{(simPred.pH * 100).toFixed(1)}%</div>
                 </div>
                 <div style={{ background: "rgba(245,158,11,0.12)", border: "1px solid rgba(245,158,11,0.3)", borderRadius: 12, padding: 10, textAlign: "center" }}>
                   <div style={{ fontSize: 11, color: "#fcd34d" }}>Seri (X)</div>
@@ -699,7 +695,7 @@ export default function HomePage() {
             <div style={{ ...card, overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
-                  <tr style={{ color: "#94a3b8", textAlign: "left", borderBottom: "1px solid #1e293b", fontSize: 11 }}>
+                  <tr style={{ color: "#94a3b8", textAlign: "left", borderBottom: "1px solid #27272a", fontSize: 11 }}>
                     <th style={{ padding: "8px 6px" }}>#</th>
                     <th style={{ padding: "8px 6px" }}>Klub</th>
                     <th style={{ padding: "8px 6px", textAlign: "center" }}>Main</th>

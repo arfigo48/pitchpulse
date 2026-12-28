@@ -43,3 +43,98 @@ input[type="range"]::-moz-range-thumb {
   box-shadow: 0 0 0 1px #52525b;
   cursor: pointer;
 }
+
+/* === DITTT VISION Minimal Obsidian Theme (Pure CSS) === */
+:root {
+  --bg: #09090b;
+  --surface: #111114;
+  --surface-2: #18181b;
+  --line: #27272a;
+  --text: #f4f4f5;
+  --muted: #a1a1aa;
+}
+
+html, body {
+  background: #09090b !important;
+  color: #f4f4f5 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Filter liga horizontal modern (bukan tombol putih polos) */
+.dv-filter-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  padding: 2px 0 12px;
+  margin-bottom: 4px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.dv-filter-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.dv-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  background: #141417;
+  color: #a1a1aa;
+  border: 1px solid #27272a;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.dv-chip.active {
+  background: #f4f4f5;
+  color: #09090b;
+  border-color: #f4f4f5;
+  font-weight: 600;
+}
+
+/* Dropdown & angka sejajar */
+select {
+  background-color: #141417 !important;
+  color: #f4f4f5 !important;
+  border-color: #27272a !important;
+  border-radius: 10px !important;
+}
+
+.tabular-nums, td, th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Slider tipis minimalis */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px !important;
+  border-radius: 999px;
+  background: #27272a !important;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  border: 2px solid #09090b;
+  box-shadow: 0 0 0 1px #52525b;
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 999px;
+  background: #f4f4f5;
+  border: 2px solid #09090b;
+  box-shadow: 0 0 0 1px #52525b;
+  cursor: pointer;
+}

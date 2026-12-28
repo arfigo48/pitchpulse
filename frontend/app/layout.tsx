@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "PitchPulse — Prediksi Pertandingan Sepakbola",
+  title: "DITTT VISION — Prediksi Pertandingan Sepakbola",
   description: "Full-stack prediksi sepakbola Eropa & Liga 1 Indonesia berbasis Poisson.",
 };
 
