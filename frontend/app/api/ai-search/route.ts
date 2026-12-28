@@ -3,6 +3,23 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+async function getFootballData(path: string, requestUrl: string) {
+  try {
+    const response = await fetch(new URL(path, requestUrl), {
+      cache: "no-store",
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!response.ok) {
+      return { error: `HTTP ${response.status}` };
+    }
+
+    return await response.json();
+  } catch {
+    return { error: "Data tidak tersedia saat ini." };
+  }
+}
+
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -26,20 +43,52 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const endpoints = [
+      ["/api/live", "LIVE MATCHES"],
+      ["/api/live-apifootball", "LIVE API-FOOTBALL"],
+      ["/api/scores", "MATCH SCORES"],
+      ["/api/standings", "LEAGUE STANDINGS"],
+    ] as const;
+
+    const results = await Promise.all(
+      endpoints.map(async ([path, label]) => ({
+        label,
+        data: await getFootballData(path, request.url),
+      }))
+    );
+
+    const footballContext = results
+      .map(({ label, data }) =>
+        `${label}:\n${JSON.stringify(data).slice(0, 12000)}`
+      )
+      .join("\n\n");
+
     const prompt = `
 Kamu adalah DITTT AI, asisten analisis sepak bola.
-Jawab menggunakan bahasa Indonesia yang jelas dan terstruktur.
-Bedakan fakta, analisis, dan perkiraan.
-Jangan mengarang statistik, hasil pertandingan, berita, atau data terkini.
-Kamu tidak memiliki akses otomatis ke berita atau data pertandingan secara langsung.
-Jika pertanyaan membutuhkan data terkini yang tidak tersedia, jelaskan keterbatasannya.
-Jangan menyajikan prediksi sebagai kepastian.
 
-Pertanyaan pengguna:
+Gunakan data aktual dari sistem DITTT VISION di bawah ini sebagai sumber utama.
+Jawab dalam bahasa Indonesia yang jelas, terstruktur, dan informatif.
+
+ATURAN:
+- Gunakan data yang tersedia untuk menjawab pertanyaan.
+- Jangan mengarang skor, statistik, klasemen, jadwal, atau nama pemain.
+- Jika data tidak tersedia, katakan secara terbuka.
+- Bedakan fakta dari analisis dan prediksi.
+- Jangan menyajikan prediksi sebagai kepastian.
+- Jika dua sumber memberikan informasi berbeda, jelaskan perbedaannya.
+- Jangan menganggap data kosong sebagai bukti tidak ada pertandingan.
+
+Waktu pengambilan data: ${new Date().toISOString()}
+
+DATA SEPAK BOLA DITTT VISION:
+${footballContext}
+
+PERTANYAAN PENGGUNA:
 ${question}
 `;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    const url =
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
     const requestOptions: RequestInit = {
       method: "POST",
@@ -49,9 +98,7 @@ ${question}
       },
       body: JSON.stringify({
         contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          maxOutputTokens: 1200,
-        },
+        generationConfig: { maxOutputTokens: 1600 },
       }),
       cache: "no-store",
       signal: AbortSignal.timeout(45000),
@@ -62,11 +109,8 @@ ${question}
     for (let attempt = 1; attempt <= 3; attempt++) {
       response = await fetch(url, requestOptions);
 
-      if (response.status !== 503 || attempt === 3) {
-        break;
-      }
+      if (response.status !== 503 || attempt === 3) break;
 
-      console.warn(`Gemini 503, percobaan ${attempt}/3.`);
       await new Promise((resolve) =>
         setTimeout(resolve, attempt * 1500)
       );
@@ -99,26 +143,22 @@ ${question}
       .trim();
 
     if (!answer) {
-      const blockReason = data?.promptFeedback?.blockReason;
-      const finishReason = candidate?.finishReason;
-
       console.error("Gemini empty response:", {
-        blockReason,
-        finishReason,
-        modelVersion: data?.modelVersion,
-        candidateCount: data?.candidates?.length ?? 0,
+        blockReason: data?.promptFeedback?.blockReason,
+        finishReason: candidate?.finishReason,
       });
 
-      const detail = blockReason
-        ? `Prompt diblokir oleh Gemini: ${blockReason}`
-        : finishReason
-          ? `Gemini menghentikan generasi: ${finishReason}`
-          : "Respons Gemini tidak memiliki teks jawaban.";
-
-      return NextResponse.json({ detail }, { status: 502 });
+      return NextResponse.json(
+        { detail: "Gemini tidak menghasilkan jawaban." },
+        { status: 502 }
+      );
     }
 
-    return NextResponse.json({ answer, model });
+    return NextResponse.json({
+      answer,
+      model,
+      dataSources: results.map((item) => item.label),
+    });
   } catch (error) {
     console.error("DITTT AI Search error:", error);
     return NextResponse.json(
