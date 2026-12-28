@@ -23,7 +23,7 @@ async function getFootballData(path: string, requestUrl: string) {
 export async function POST(request: NextRequest) {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
-    const model = process.env.GEMINI_MODEL || "gemini-helium";
+    const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
     if (!apiKey) {
       return NextResponse.json(
@@ -87,55 +87,63 @@ PERTANYAAN PENGGUNA:
 ${question}
 `;
 
-    const url =
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-
-    const requestOptions: RequestInit = {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": apiKey,
-      },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { maxOutputTokens: 1600 },
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(45000),
-    };
-
     let response: Response | undefined;
+    let modelUsed = "";
 
-    for (let attempt = 1; attempt <= 3; attempt++) {
-      response = await fetch(url, requestOptions);
+    for (const model of models) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12000);
 
-      if (response.status !== 503 || attempt === 3) break;
+      try {
+        const attempt = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": apiKey,
+            },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: prompt }] }],
+              generationConfig: { maxOutputTokens: 1600 },
+            }),
+            signal: controller.signal,
+          }
+        );
 
-      await new Promise((resolve) =>
-        setTimeout(resolve, attempt * 1500)
-      );
+        if (attempt.ok) {
+          response = attempt;
+          modelUsed = model;
+          break;
+        }
+
+        const errorText = await attempt.text();
+        console.error(
+          `Gemini ${model} HTTP ${attempt.status}:`,
+          errorText.slice(0, 300)
+        );
+
+        if (attempt.status === 429) {
+          return NextResponse.json(
+            { detail: "Batas permintaan Gemini tercapai." },
+            { status: 429 }
+          );
+        }
+      } catch (error) {
+        console.error(`Gemini ${model} gagal:`, error);
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     if (!response) {
-      throw new Error("Gemini tidak memberikan respons.");
-    }
-
-    if (response.status === 429) {
       return NextResponse.json(
-        { detail: "Batas permintaan Gemini tercapai. Coba lagi nanti." },
-        { status: 429 }
-      );
-    }
-
-    if (!response.ok) {
-      console.error("Gemini API error status:", response.status);
-      return NextResponse.json(
-        { detail: "Gemini gagal memproses permintaan." },
+        { detail: "Semua model Gemini gagal. Periksa Runtime Logs Vercel." },
         { status: 502 }
       );
     }
 
-    const data = await response.json();
+        const data = await response.json();
     const candidate = data?.candidates?.[0];
     const answer = candidate?.content?.parts
       ?.map((part: { text?: string }) => part.text || "")
@@ -156,7 +164,7 @@ ${question}
 
     return NextResponse.json({
       answer,
-      model,
+      model: modelUsed,
       dataSources: results.map((item) => item.label),
     });
   } catch (error) {
