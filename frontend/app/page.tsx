@@ -7,6 +7,7 @@ import React, { useMemo, useState } from "react";
 import LiveApiFootballCard from "./LiveApiFootballCard";
 import DataVisualization from "../components/DataVisualization";
 import { searchWithAI } from "../lib/api";
+import AiAnalysisCard from "./AiAnalysisCard";
 
 type Team = { name: string; pos: number; mp: number; gd: number; pts: number; gf?: number; ga?: number; xgf?: number };
 type League = { name: string; short: string; flag: string; avg: number; homeAdv: number; teams: Team[] };
@@ -1277,7 +1278,8 @@ export default function HomePage() {
           </section>
         )}
 
-        <LiveApiFootballCard />
+        <AiAnalysisCard />
+      <LiveApiFootballCard />
       <ExtrasPanel />
     </main>
     </div>
