@@ -39,24 +39,42 @@ Pertanyaan pengguna:
 ${question}
 `;
 
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+    const requestOptions: RequestInit = {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          maxOutputTokens: 1200,
         },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            maxOutputTokens: 1200,
-          },
-        }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(45000),
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(45000),
+    };
+
+    let response: Response | undefined;
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      response = await fetch(url, requestOptions);
+
+      if (response.status !== 503 || attempt === 3) {
+        break;
       }
-    );
+
+      console.warn(`Gemini 503, percobaan ${attempt}/3.`);
+      await new Promise((resolve) =>
+        setTimeout(resolve, attempt * 1500)
+      );
+    }
+
+    if (!response) {
+      throw new Error("Gemini tidak memberikan respons.");
+    }
 
     if (response.status === 429) {
       return NextResponse.json(
