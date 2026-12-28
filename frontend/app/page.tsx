@@ -366,6 +366,37 @@ const card: React.CSSProperties = {
 };
 
 export default function HomePage() {
+  const [liveFixtures, setLiveFixtures] = useState<typeof UPCOMING | null>(null);
+  useEffect(() => {
+    const matchTeam = (slug: string, raw: string) => {
+      const teams = LEAGUES[slug]?.teams ?? [];
+      const rl = raw.toLowerCase();
+      return (
+        teams.find((t) => t.name.toLowerCase() === rl)?.name ??
+        teams.find((t) => t.name.toLowerCase().includes(rl) || rl.includes(t.name.toLowerCase()))?.name ??
+        raw
+      );
+    };
+    fetch("/api/live")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.ok && Array.isArray(d.fixtures) && d.fixtures.length > 0) {
+          const euro = d.fixtures.map((f: { league: string; home: string; away: string; waktu: string; week: string }) => ({
+            league: f.league,
+            home: matchTeam(f.league, f.home),
+            away: matchTeam(f.league, f.away),
+            waktu: f.waktu,
+            week: f.week,
+          }));
+          const nonEuro = UPCOMING.filter(
+            (u) => !["epl", "laliga", "seriea", "bundesliga", "ligue1"].includes(u.league)
+          );
+          setLiveFixtures([...euro, ...nonEuro]);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   const [tab, setTab] = useState<"prediksi" | "jadwal" | "simulator" | "klasemen">("prediksi");
   const [filterLg, setFilterLg] = useState<string>("all");
   const [stLg, setStLg] = useState<string>("liga1");
@@ -497,7 +528,7 @@ export default function HomePage() {
               <div style={{ fontWeight: 700, fontSize: 15, color: "#fff" }}>Jadwal Pertandingan Selanjutnya (WIB / UTC+7)</div>
               <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>Klik pertandingan mana pun untuk membuka Simulator Skor Poisson.</div>
             </div>
-            {UPCOMING.map((m) => {
+            {(liveFixtures ?? UPCOMING).map((m) => {
               const lg = LEAGUES[m.league];
               const p = predict(m.league, m.home, m.away);
               const top = p.topScores[0];
